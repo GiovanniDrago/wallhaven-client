@@ -4,15 +4,20 @@ import dev.giovannidrago.wallhaven.data.album.AlbumExportCodec
 import dev.giovannidrago.wallhaven.data.album.AlbumImageCache
 import dev.giovannidrago.wallhaven.data.api.WallhavenApi
 import dev.giovannidrago.wallhaven.data.db.AlbumDao
+import dev.giovannidrago.wallhaven.data.db.AlbumEntity
 import dev.giovannidrago.wallhaven.data.db.AlbumImageEntity
+import dev.giovannidrago.wallhaven.data.db.AlbumItemEntity
 import dev.giovannidrago.wallhaven.data.db.WallhavenDao
+import dev.giovannidrago.wallhaven.data.db.WallpaperEntity
 import dev.giovannidrago.wallhaven.data.prefs.ApiKeyStore
 import dev.giovannidrago.wallhaven.data.repository.AlbumRepository
+import dev.giovannidrago.wallhaven.domain.WidgetImage
 import dev.giovannidrago.wallhaven.util.AppLogger
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,4 +107,97 @@ class AlbumRepositoryTest {
 		coVerify(exactly = 0) { albumDao.deleteAlbumImage("w2") }
 		coVerify(exactly = 0) { albumDao.deleteOrphanPlaceholder("w2") }
 	}
+
+	@Test
+	fun `album for widget keeps only cached existing files in position order`() = runTest {
+		val cachedA = File.createTempFile("wallhaven-widget-a", ".jpg")
+		val cachedB = File.createTempFile("wallhaven-widget-b", ".jpg")
+		val missingPath = File.createTempFile("wallhaven-widget-missing", ".jpg")
+			.apply { delete() }
+			.path
+		try {
+			coEvery { albumDao.findAlbum("a1") } returns AlbumEntity(
+				id = "a1",
+				name = "Nature",
+				createdAt = 0L,
+				updatedAt = 0L
+			)
+			coEvery { albumDao.albumItems("a1") } returns listOf(
+				albumItem("w1", 0, cachedA.path, AlbumImageCache.STATUS_CACHED),
+				albumItem("w2", 1, missingPath, AlbumImageCache.STATUS_CACHED),
+				albumItem("w3", 2, cachedA.path, "PENDING"),
+				albumItem("w4", 3, null, AlbumImageCache.STATUS_CACHED),
+				albumItem("w5", 4, "   ", AlbumImageCache.STATUS_CACHED),
+				albumItem("w6", 5, cachedA.path, null),
+				albumItem("w7", 6, cachedB.path, AlbumImageCache.STATUS_CACHED)
+			)
+
+			val album = repository.albumForWidget("a1")
+
+			assertEquals("a1", album?.id)
+			assertEquals("Nature", album?.name)
+			assertEquals(
+				listOf(
+					WidgetImage(wallpaperId = "w1", localPath = cachedA.path),
+					WidgetImage(wallpaperId = "w7", localPath = cachedB.path)
+				),
+				album?.images
+			)
+			coVerify(exactly = 1) { albumDao.findAlbum("a1") }
+			coVerify(exactly = 1) { albumDao.albumItems("a1") }
+		} finally {
+			cachedA.delete()
+			cachedB.delete()
+		}
+	}
+
+	@Test
+	fun `album for widget returns null when the album does not exist`() = runTest {
+		coEvery { albumDao.findAlbum("gone") } returns null
+
+		assertNull(repository.albumForWidget("gone"))
+		coVerify(exactly = 0) { albumDao.albumItems(any()) }
+	}
+
+	private fun albumItem(
+		wallpaperId: String,
+		position: Int,
+		localPath: String?,
+		cacheStatus: String?
+	): AlbumItemEntity = AlbumItemEntity(
+		wallpaper = wallpaper(wallpaperId),
+		position = position,
+		localPath = localPath,
+		cacheStatus = cacheStatus
+	)
+
+	private fun wallpaper(id: String): WallpaperEntity = WallpaperEntity(
+		id = id,
+		url = null,
+		shortUrl = null,
+		uploader = null,
+		views = 0,
+		favorites = 0,
+		source = null,
+		purity = "sfw",
+		category = "general",
+		dimensionX = 1920,
+		dimensionY = 1080,
+		resolution = "1920x1080",
+		ratio = "1.78",
+		fileSize = 10L,
+		fileType = "image/jpeg",
+		createdAt = null,
+		colorsJson = null,
+		path = "/full/$id.jpg",
+		thumbSmall = null,
+		thumbOriginal = null,
+		thumbLarge = null,
+		tagsJson = null,
+		tagsText = null,
+		favorited = false,
+		favoritedAt = null,
+		metadataResolved = true,
+		cachedAt = 0L
+	)
 }

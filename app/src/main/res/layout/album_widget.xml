@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/widget_root"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="#1F2430">
+
+	<ImageView
+		android:id="@+id/widget_image"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:contentDescription="@string/cd_album_widget_image"
+		android:scaleType="centerCrop" />
+
+	<LinearLayout
+		android:id="@+id/widget_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom"
+		android:background="#80000000"
+		android:contentDescription="@string/cd_album_widget_overlay"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingStart="10dp"
+		android:paddingTop="6dp"
+		android:paddingEnd="10dp"
+		android:paddingBottom="6dp">
+
+		<TextView
+			android:id="@+id/widget_album_name"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:text="@string/album_default_name"
+			android:textColor="#FFFFFFFF"
+			android:textSize="14sp" />
+
+		<TextView
+			android:id="@+id/widget_position"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="8dp"
+			android:maxLines="1"
+			android:textColor="#FFFFFFFF"
+			android:textSize="12sp" />
+	</LinearLayout>
+
+	<TextView
+		android:id="@+id/widget_placeholder"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:gravity="center"
+		android:padding="12dp"
+		android:text="@string/album_widget_placeholder_album_missing"
+		android:textColor="#FFFFFFFF"
+		android:textSize="14sp"
+		android:visibility="gone" />
+
+	<TextView
+		android:id="@+id/widget_placeholder_action"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="center_horizontal|bottom"
+		android:layout_marginBottom="12dp"
+		android:background="#33FFFFFF"
+		android:clickable="true"
+		android:contentDescription="@string/cd_album_widget_placeholder_action"
+		android:focusable="true"
+		android:gravity="center"
+		android:paddingStart="14dp"
+		android:paddingTop="8dp"
+		android:paddingEnd="14dp"
+		android:paddingBottom="8dp"
+		android:text="@string/album_widget_action_choose_album"
+		android:textColor="#FFFFFFFF"
+		android:textSize="13sp"
+		android:visibility="gone" />
+</FrameLayout>

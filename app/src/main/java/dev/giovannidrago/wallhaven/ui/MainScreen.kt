@@ -47,7 +47,10 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box as ComposeBox
 
 @Composable
-fun MainScreen() {
+fun MainScreen(
+	openAlbumId: String? = null,
+	onOpenAlbumHandled: () -> Unit = {}
+) {
 	val navController = rememberNavController()
 	val drawerState = rememberDrawerState(DrawerValue.Closed)
 	val scope = rememberCoroutineScope()
@@ -62,6 +65,16 @@ fun MainScreen() {
 	LaunchedEffect(drawerState.isOpen) {
 		if (!drawerState.isOpen) {
 			filtersExpanded = false
+		}
+	}
+
+	LaunchedEffect(openAlbumId) {
+		val albumId = openAlbumId
+		if (albumId != null) {
+			navController.navigate(AlbumDetailRoute(albumId)) {
+				launchSingleTop = true
+			}
+			onOpenAlbumHandled()
 		}
 	}
 

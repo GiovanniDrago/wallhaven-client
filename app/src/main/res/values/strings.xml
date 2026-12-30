@@ -189,4 +189,20 @@
 	<string name="theme_latte">Latte</string>
 	<string name="theme_default_dark">Default dark</string>
 	<string name="theme_mocha">Mocha</string>
+
+	<string name="album_widget_label">Album carousel</string>
+	<string name="album_widget_description">Shows a rotating carousel of cached images from an album.</string>
+	<string name="album_widget_config_title">Choose album</string>
+	<string name="album_widget_config_no_albums">No albums yet. Create an album in the app first.</string>
+	<string name="album_widget_config_confirm">Confirm</string>
+	<string name="album_widget_config_cancel">Cancel</string>
+	<string name="album_widget_position_format">%1$d/%2$d</string>
+	<string name="album_widget_preview_position">1/5</string>
+	<string name="album_widget_placeholder_empty_album">%1$s has no images yet</string>
+	<string name="album_widget_placeholder_album_missing">Album not available</string>
+	<string name="album_widget_placeholder_images_unavailable">%1$s: images unavailable offline</string>
+	<string name="album_widget_action_choose_album">Choose another album</string>
+	<string name="cd_album_widget_image">Album image</string>
+	<string name="cd_album_widget_overlay">Album name and position</string>
+	<string name="cd_album_widget_placeholder_action">Choose another album for this widget</string>
 </resources>

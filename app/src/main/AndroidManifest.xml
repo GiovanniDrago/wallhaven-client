@@ -23,6 +23,7 @@
 		<activity
 			android:name=".MainActivity"
 			android:exported="true"
+			android:launchMode="singleTop"
 			android:theme="@style/Theme.WallhavenClient"
 			android:windowSoftInputMode="adjustResize">
 			<intent-filter>
@@ -30,6 +31,36 @@
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity>
+
+		<receiver
+			android:name=".ui.widget.AlbumWidgetProvider"
+			android:exported="false"
+			android:label="@string/album_widget_label">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+			</intent-filter>
+			<meta-data
+				android:name="android.appwidget.provider"
+				android:resource="@xml/album_widget_info" />
+		</receiver>
+
+		<activity
+			android:name=".ui.widget.AlbumWidgetConfigActivity"
+			android:exported="true"
+			android:label="@string/album_widget_config_title"
+			android:theme="@style/Theme.WallhavenClient">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+			</intent-filter>
+		</activity>
+
+		<receiver
+			android:name=".ui.widget.AlbumWidgetActionReceiver"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="dev.giovannidrago.wallhaven.widget.ACTION_SWIPE" />
+			</intent-filter>
+		</receiver>
 	</application>
 
 </manifest>

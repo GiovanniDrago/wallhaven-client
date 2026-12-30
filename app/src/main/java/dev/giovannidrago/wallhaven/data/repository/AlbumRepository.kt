@@ -20,7 +20,10 @@ import dev.giovannidrago.wallhaven.di.ApplicationScope
 import dev.giovannidrago.wallhaven.domain.Album
 import dev.giovannidrago.wallhaven.domain.AlbumSummary
 import dev.giovannidrago.wallhaven.domain.LOCAL_PAGE_SIZE
+import dev.giovannidrago.wallhaven.domain.WidgetAlbum
+import dev.giovannidrago.wallhaven.domain.WidgetImage
 import dev.giovannidrago.wallhaven.util.AppLogger
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -136,6 +139,26 @@ class AlbumRepository @Inject constructor(
 			.filter { it.wallpaper.metadataResolved && it.cacheStatus != AlbumImageCache.STATUS_CACHED }
 			.map { it.wallpaper.id }
 		cachePending(pending)
+	}
+
+	/**
+	 * Resolves the album projection used by the home screen widget, or `null` when the album does
+	 * not exist. Only images marked as cached with a non-blank local path whose file still exists
+	 * are included, preserving album position order. No network access is performed.
+	 */
+	suspend fun albumForWidget(albumId: String): WidgetAlbum? {
+		val album = albumDao.findAlbum(albumId) ?: return null
+		val images = albumDao.albumItems(albumId).mapNotNull { item ->
+			val localPath = item.localPath
+			if (item.cacheStatus != AlbumImageCache.STATUS_CACHED || localPath.isNullOrBlank()) {
+				return@mapNotNull null
+			}
+			if (!File(localPath).exists()) {
+				return@mapNotNull null
+			}
+			WidgetImage(wallpaperId = item.wallpaper.id, localPath = localPath)
+		}
+		return WidgetAlbum(id = album.id, name = album.name, images = images)
 	}
 
 	private suspend fun importAlbum(export: AlbumExport): Album {
