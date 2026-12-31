@@ -35,9 +35,8 @@ git push -u origin "$BRANCH"
 HEAD_SHA="$(git rev-parse HEAD)"
 
 find_run() {
-	gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$BRANCH" --limit 20 \
-		--json databaseId,headSha \
-		--jq --arg sha "$HEAD_SHA" '[.[] | select(.headSha == $sha)] | .[0].databaseId // empty'
+	gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$BRANCH" --commit "$HEAD_SHA" \
+		--limit 10 --json databaseId --jq '.[0].databaseId // empty'
 }
 
 RUN_ID=""

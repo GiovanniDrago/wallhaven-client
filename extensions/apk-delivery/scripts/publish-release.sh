@@ -40,9 +40,8 @@ echo "[apk-publish] Pushing ${BRANCH}..."
 git push -u origin "$BRANCH"
 HEAD_SHA="$(git rev-parse HEAD)"
 
-TEST_CONCLUSION="$(gh run list --repo "$REPO" --workflow "test.yml" --branch "$BRANCH" --limit 20 \
-	--json headSha,conclusion --jq --arg sha "$HEAD_SHA" \
-	'[.[] | select(.headSha == $sha)][0].conclusion // empty')"
+TEST_CONCLUSION="$(gh run list --repo "$REPO" --workflow "test.yml" --branch "$BRANCH" \
+	--commit "$HEAD_SHA" --limit 10 --json conclusion --jq '.[0].conclusion // empty')"
 if [[ "$TEST_CONCLUSION" != "success" ]]; then
 	echo "[apk-publish] Refusing: latest test workflow for ${HEAD_SHA} is '${TEST_CONCLUSION:-none}', not success." >&2
 	exit 1
@@ -67,9 +66,8 @@ fi
 TAG_SHA="$(git rev-parse "${TAG}^{commit}")"
 
 find_release_run() {
-	gh run list --repo "$REPO" --workflow "$WORKFLOW" --limit 20 \
-		--json databaseId,headSha \
-		--jq --arg sha "$TAG_SHA" '[.[] | select(.headSha == $sha)] | .[0].databaseId // empty'
+	gh run list --repo "$REPO" --workflow "$WORKFLOW" --commit "$TAG_SHA" \
+		--limit 10 --json databaseId --jq '.[0].databaseId // empty'
 }
 
 RUN_ID=""
