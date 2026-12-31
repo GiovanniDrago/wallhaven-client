@@ -58,7 +58,7 @@
 			android:name=".ui.widget.AlbumWidgetActionReceiver"
 			android:exported="true">
 			<intent-filter>
-				<action android:name="dev.giovannidrago.wallhaven.widget.ACTION_SWIPE" />
+				<action android:name="com.takasu.wallhaven.widget.ACTION_SWIPE" />
 			</intent-filter>
 		</receiver>
 	</application>
