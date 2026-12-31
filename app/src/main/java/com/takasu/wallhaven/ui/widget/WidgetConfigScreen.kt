@@ -1,5 +1,6 @@
 package com.takasu.wallhaven.ui.widget
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,6 +58,12 @@ fun WidgetConfigScreen(
 		viewModel.loadAlbums()
 	}
 
+	fun confirmSelection(albumId: String) {
+		viewModel.confirm(appWidgetId, albumId) { ok ->
+			if (ok) onConfirmed()
+		}
+	}
+
 	Scaffold(
 		topBar = {
 			TopAppBar(
@@ -63,29 +71,44 @@ fun WidgetConfigScreen(
 			)
 		},
 		bottomBar = {
-			Row(
+			Column(
 				modifier = Modifier
 					.fillMaxWidth()
+					.background(MaterialTheme.colorScheme.surface)
+					.navigationBarsPadding()
 					.padding(16.dp),
-				horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-				verticalAlignment = Alignment.CenterVertically
+				horizontalAlignment = Alignment.End
 			) {
-				TextButton(onClick = onCancel) {
-					Text(stringResource(R.string.album_widget_config_cancel))
+				if (uiState.bindError) {
+					Text(
+						text = stringResource(R.string.album_widget_config_error),
+						color = MaterialTheme.colorScheme.error,
+						style = MaterialTheme.typography.bodySmall,
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(bottom = 8.dp)
+					)
 				}
-				if (!uiState.loading && uiState.albums.isNotEmpty()) {
-					Button(
-						onClick = {
-							val selectedId = uiState.selectedAlbumId
-							if (selectedId != null) {
-								viewModel.confirm(appWidgetId, selectedId) { ok ->
-									if (ok) onConfirmed()
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+					verticalAlignment = Alignment.CenterVertically
+				) {
+					TextButton(onClick = onCancel, enabled = !uiState.binding) {
+						Text(stringResource(R.string.album_widget_config_cancel))
+					}
+					if (!uiState.loading && uiState.albums.isNotEmpty()) {
+						Button(
+							onClick = {
+								val selectedId = uiState.selectedAlbumId
+								if (selectedId != null) {
+									confirmSelection(selectedId)
 								}
-							}
-						},
-						enabled = uiState.selectedAlbumId != null
-					) {
-						Text(stringResource(R.string.album_widget_config_confirm))
+							},
+							enabled = uiState.selectedAlbumId != null && !uiState.binding
+						) {
+							Text(stringResource(R.string.album_widget_config_confirm))
+						}
 					}
 				}
 			}
@@ -115,7 +138,12 @@ fun WidgetConfigScreen(
 					AlbumOptionRow(
 						album = album,
 						selected = album.id == uiState.selectedAlbumId,
-						onClick = { viewModel.selectAlbum(album.id) }
+						onClick = {
+							if (!uiState.binding) {
+								viewModel.selectAlbum(album.id)
+								confirmSelection(album.id)
+							}
+						}
 					)
 				}
 			}

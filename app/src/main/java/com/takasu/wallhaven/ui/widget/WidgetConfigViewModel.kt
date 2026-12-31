@@ -24,7 +24,9 @@ import kotlinx.coroutines.launch
 data class WidgetConfigUiState(
 	val albums: List<AlbumSummary> = emptyList(),
 	val selectedAlbumId: String? = null,
-	val loading: Boolean = true
+	val loading: Boolean = true,
+	val binding: Boolean = false,
+	val bindError: Boolean = false
 )
 
 /**
@@ -68,7 +70,7 @@ class WidgetConfigViewModel @Inject constructor(
 
 	/** Marks [albumId] as the selected album in [uiState]. */
 	fun selectAlbum(albumId: String) {
-		_uiState.update { it.copy(selectedAlbumId = albumId) }
+		_uiState.update { it.copy(selectedAlbumId = albumId, bindError = false) }
 	}
 
 	/**
@@ -77,6 +79,8 @@ class WidgetConfigViewModel @Inject constructor(
 	 * `false` rather than propagated as a crash. Cancelling the view model skips the callback.
 	 */
 	fun bindAlbum(appWidgetId: Int, albumId: String, onResult: (Boolean) -> Unit) {
+		if (_uiState.value.binding) return
+		_uiState.update { it.copy(binding = true, bindError = false) }
 		viewModelScope.launch {
 			val bound = try {
 				repository.bind(appWidgetId, albumId)
@@ -86,6 +90,7 @@ class WidgetConfigViewModel @Inject constructor(
 			} catch (_: Exception) {
 				false
 			}
+			_uiState.update { it.copy(binding = false, bindError = !bound) }
 			onResult(bound)
 		}
 	}

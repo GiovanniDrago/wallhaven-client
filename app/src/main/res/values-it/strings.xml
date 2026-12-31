@@ -196,6 +196,7 @@
 	<string name="album_widget_config_no_albums">Nessun album. Creane prima uno nell\'app.</string>
 	<string name="album_widget_config_confirm">Conferma</string>
 	<string name="album_widget_config_cancel">Annulla</string>
+	<string name="album_widget_config_error">Impossibile salvare il widget. Riprova.</string>
 	<string name="album_widget_position_format">%1$d/%2$d</string>
 	<string name="album_widget_preview_position">1/5</string>
 	<string name="album_widget_placeholder_empty_album">L\'album %1$s non contiene ancora immagini</string>
