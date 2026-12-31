@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Builds the personal release APK in CI for the current (or given) branch and copies it into the
-# Android shared folder. It is the "after_implement" hook target of the apk-delivery extension and
-# only runs on the development VM; everywhere else it skips cleanly.
+# Builds a test APK for the current branch in CI and delivers that exact run's artifact to the
+# Debian shared folder. Official releases are handled separately by publish-release.sh.
 set -euo pipefail
 
 REPO="${REPO:-GiovanniDrago/wallhaven-client}"
-WORKFLOW="${WORKFLOW:-personal-release.yml}"
+WORKFLOW="${WORKFLOW:-test.yml}"
 DEST="${DEST:-/mnt/shared/debian/wallhaven-client}"
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -21,29 +20,64 @@ if [[ "$BRANCH" == "HEAD" || -z "$BRANCH" ]]; then
 	echo "[apk-delivery] Refusing: could not determine the current branch." >&2
 	exit 1
 fi
+if [[ "$BRANCH" == "main" ]]; then
+	echo "[apk-delivery] Refusing: test builds are delivered from feature branches, not main." >&2
+	exit 1
+fi
 
 if [[ -n "$(git status --porcelain)" ]]; then
 	echo "[apk-delivery] Refusing: the working tree is dirty. Commit or stash first." >&2
 	exit 1
 fi
 
-echo "[apk-delivery] Pushing ${BRANCH} and dispatching ${WORKFLOW}..."
+echo "[apk-delivery] Pushing ${BRANCH}..."
 git push -u origin "$BRANCH"
+HEAD_SHA="$(git rev-parse HEAD)"
 
-gh workflow run "$WORKFLOW" --repo "$REPO" --ref "$BRANCH"
+find_run() {
+	gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$BRANCH" --limit 20 \
+		--json databaseId,headSha \
+		--jq --arg sha "$HEAD_SHA" '[.[] | select(.headSha == $sha)] | .[0].databaseId // empty'
+}
 
-sleep 5
-RUN_ID="$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --branch "$BRANCH" --limit 1 \
-	--json databaseId --jq '.[0].databaseId')"
-if [[ -z "$RUN_ID" || "$RUN_ID" == "null" ]]; then
-	echo "[apk-delivery] Could not find the dispatched run." >&2
+RUN_ID=""
+for _ in $(seq 1 10); do
+	RUN_ID="$(find_run)"
+	[[ -n "$RUN_ID" ]] && break
+	sleep 3
+done
+if [[ -z "$RUN_ID" ]]; then
+	echo "[apk-delivery] Dispatching ${WORKFLOW} on ${BRANCH}..."
+	gh workflow run "$WORKFLOW" --repo "$REPO" --ref "$BRANCH"
+	for _ in $(seq 1 20); do
+		RUN_ID="$(find_run)"
+		[[ -n "$RUN_ID" ]] && break
+		sleep 3
+	done
+fi
+if [[ -z "$RUN_ID" ]]; then
+	echo "[apk-delivery] Could not find a CI run for ${HEAD_SHA}." >&2
 	exit 1
 fi
 
+echo "[apk-delivery] Watching run ${RUN_ID}..."
 gh run watch "$RUN_ID" --repo "$REPO" --exit-status
+
+RUN_NUMBER="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}" --jq .run_number)"
+ARTIFACT="wallhaven-client-test-${RUN_NUMBER}"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+echo "[apk-delivery] Downloading artifact ${ARTIFACT} from run ${RUN_ID}..."
+gh run download "$RUN_ID" --repo "$REPO" -n "$ARTIFACT" -D "$TMP_DIR"
+APK="$(find "$TMP_DIR" -maxdepth 1 -name 'WallhavenClient-*.apk' ! -name 'WallhavenClient-latest.apk' | head -n1)"
+if [[ -z "$APK" ]]; then
+	echo "[apk-delivery] No test APK found in artifact ${ARTIFACT}." >&2
+	exit 1
+fi
 
 if [[ ! -x "$DELIVER_SCRIPT" ]]; then
 	echo "[apk-delivery] Missing deliver script: $DELIVER_SCRIPT" >&2
 	exit 1
 fi
-"$DELIVER_SCRIPT"
+"$DELIVER_SCRIPT" "$APK" --kind test

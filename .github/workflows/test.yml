@@ -1,14 +1,22 @@
 name: 'Test'
+
 on:
   push:
+    branches:
+      - '**'
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: 'read'
+
 jobs:
   test:
-    name: 'Unit tests and debug APK'
+    name: 'Unit tests, coverage and test APK'
     runs-on: 'ubuntu-latest'
+    outputs:
+      test_version: ${{ steps.version.outputs.test_version }}
+      test_version_code: ${{ steps.version.outputs.test_version_code }}
     steps:
       - name: 'Checkout'
         uses: 'actions/checkout@v4'
@@ -20,8 +28,46 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: 'Run unit tests, build the debug APK and the coverage report'
-        run: './gradlew test assembleDebug createDebugUnitTestCoverageReport'
+      - name: 'Compute test version'
+        id: 'version'
+        run: |
+          BASE_VERSION="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"
+          BASE_CODE="$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)"
+          TEST_VERSION="${BASE_VERSION}-test.${GITHUB_RUN_NUMBER}"
+          echo "test_version=${TEST_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "test_version_code=${BASE_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Test version ${TEST_VERSION} (versionCode ${BASE_CODE})"
+
+      - name: 'Decode keystore'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+
+      - name: 'Run unit tests, build debug/release APKs and coverage report'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          TEST_VERSION: ${{ steps.version.outputs.test_version }}
+        run: >-
+          ./gradlew test assembleDebug assembleRelease createDebugUnitTestCoverageReport
+          -PversionNameOverride="${TEST_VERSION}"
+          -PDONATION_URL=https://buymeacoffee.com/_takasu_
+
+      - name: 'Prepare test APK artifact'
+        env:
+          TEST_VERSION: ${{ steps.version.outputs.test_version }}
+        run: |
+          mkdir -p dist
+          TEST_APK="dist/WallhavenClient-${TEST_VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "${TEST_APK}"
+          (cd dist && sha256sum "WallhavenClient-${TEST_VERSION}.apk" > "WallhavenClient-${TEST_VERSION}.apk.sha256")
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ### Android test build
+
+          - Version: \`${TEST_VERSION}\` (versionCode \`${{ steps.version.outputs.test_version_code }}\`)
+          - Commit: \`${GITHUB_SHA}\`
+          - APK: \`$(basename "${TEST_APK}")\`
+          - Rolling pre-release: \`test-latest\` (prerelease, never Latest)
+          EOF
 
       - name: 'Summarize coverage per source file'
         if: 'always()'
@@ -52,6 +98,16 @@ jobs:
           print(f"wrote {out} ({len(rows)} source files)")
           PY
 
+      - name: 'Upload test APK artifact'
+        uses: 'actions/upload-artifact@v4'
+        with:
+          name: 'wallhaven-client-test-${{ github.run_number }}'
+          path: |
+            dist/WallhavenClient-*.apk
+            dist/WallhavenClient-*.apk.sha256
+          if-no-files-found: 'error'
+          retention-days: 14
+
       - name: 'Upload coverage report'
         if: 'always()'
         uses: 'actions/upload-artifact@v4'
@@ -69,3 +125,35 @@ jobs:
           name: 'wallhaven-client-debug-${{ github.run_number }}'
           path: 'app/build/outputs/apk/debug/app-debug.apk'
           retention-days: 30
+
+  publish-test-prerelease:
+    name: 'Publish rolling test pre-release'
+    needs: test
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref != 'refs/heads/main'
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: 'write'
+    steps:
+      - name: 'Download test APK artifact'
+        uses: 'actions/download-artifact@v4'
+        with:
+          name: 'wallhaven-client-test-${{ github.run_number }}'
+          path: dist
+
+      - name: 'Publish rolling test pre-release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_VERSION: ${{ needs.test.outputs.test_version }}
+        run: |
+          tag="test-latest"
+          title="Wallhaven Client test build ${TEST_VERSION}"
+          notes="Rolling pre-release for testing builds. Not an official release. Commit: ${GITHUB_SHA}. Workflow run: ${GITHUB_RUN_ID}."
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --prerelease --latest=false
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while read -r asset; do
+              gh release delete-asset "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --yes
+            done
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --prerelease --latest=false
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber dist/*

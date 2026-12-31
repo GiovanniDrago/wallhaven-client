@@ -147,15 +147,15 @@ hooks:
     optional: false
     priority: 15
     prompt: Execute speckit.git-publish.push?
-    description: Push the branch before the APK deploy
+    description: Push the feature branch before the test build
     condition: null
   - extension: apk-delivery
     command: speckit.apk-delivery.deliver
     enabled: true
     optional: true
     priority: 20
-    prompt: Build the personal APK in CI and deliver it to the Debian shared folder?
-    description: Deliver the app APK after implementation
+    prompt: Build the test APK in CI and deliver it to the Debian shared folder?
+    description: Deliver the test APK after implementation
     condition: null
   after_checklist:
   - extension: git
@@ -200,12 +200,4 @@ hooks:
     priority: 20
     prompt: Execute speckit.git-publish.push?
     description: Push the branch after convergence
-    condition: null
-  - extension: git-finish
-    command: speckit.git-finish.merge
-    enabled: true
-    optional: false
-    priority: 30
-    prompt: Execute speckit.git-finish.merge?
-    description: Merge the converged feature into the base branch
     condition: null

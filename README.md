@@ -32,9 +32,14 @@ downloaded through the app belong to their respective owners.
 
 The APK is built by GitHub Actions:
 
-- `Test` runs `./gradlew test assembleDebug` on every push and uploads an installable debug APK.
-- `Personal Release` (manual dispatch) builds a signed release APK and attaches it to a GitHub
-  release; `scripts/deliver-to-shared.sh` copies it into the Android shared folder.
+- `Test` runs unit tests and the coverage report on every push, builds a signed **test** APK
+  (`<version>-test.<run>`) and publishes the rolling pre-release `test-latest`.
+- `Android Publish Build` runs on tags `vX.Y.Z`, builds/tests the official APK and publishes it as
+  the GitHub **Latest** release.
+- `/speckit.apk-delivery.deliver` downloads the exact test-run APK into
+  `/mnt/shared/debian/wallhaven-client`; `/speckit.apk-delivery.publish` merges the validated
+  feature into `main`, tags the official release and delivers its APK to the same folder.
+  The application id is `com.takasu.wallhaven`.
 
 ## License
 

@@ -3,8 +3,8 @@ schema_version: "1.0"
 extension:
   id: apk-delivery
   name: "APK Delivery"
-  version: "1.0.0"
-  description: "Build the personal release APK in CI and copy it to the Debian shared folder"
+  version: "1.1.0"
+  description: "Build test and official APKs in CI and deliver them to the Debian shared folder"
   author: Giovanni Drago
   repository: https://github.com/GiovanniDrago/wallhaven-client
   license: GPL-3.0
@@ -21,11 +21,19 @@ provides:
   commands:
     - name: speckit.apk-delivery.deliver
       file: commands/speckit.apk-delivery.deliver.md
-      description: "Push the feature branch, run the Personal Release workflow and deliver the APK to the shared folder"
+      description: "Build a test APK on the current branch and deliver it to the shared folder"
+    - name: speckit.apk-delivery.publish
+      file: commands/speckit.apk-delivery.publish.md
+      description: "Merge the validated feature into main, tag an official release and deliver its APK"
   scripts:
     - name: apk-delivery-build
       file: scripts/build-and-deliver.sh
-      description: "Build the personal APK in CI and deliver it to the shared folder"
+      description: "Build the test APK in CI and deliver it to the shared folder"
+      runtimes:
+        - bash
+    - name: apk-delivery-publish
+      file: scripts/publish-release.sh
+      description: "Merge into main, tag the official release and deliver its APK to the shared folder"
       runtimes:
         - bash
 
@@ -34,5 +42,5 @@ hooks:
     command: speckit.apk-delivery.deliver
     priority: 20
     optional: true
-    prompt: "Build the personal APK in CI and deliver it to the Debian shared folder?"
-    description: "Deliver the app APK after implementation"
+    prompt: "Build the test APK in CI and deliver it to the Debian shared folder?"
+    description: "Deliver the test APK after implementation"

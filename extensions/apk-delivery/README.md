@@ -2,14 +2,25 @@
 
 Project-local Spec Kit extension for Wallhaven Client.
 
-It adds an `after_implement` hook that builds the personal release APK in CI and copies it into the
-Android shared folder (`/mnt/shared/debian/wallhaven-client`), so the APK can be installed from the
-phone.
+It adds two commands:
 
-- Command: `speckit.apk-delivery.deliver`
-- Hook: `after_implement` (optional, priority 20, runs after `speckit.git.commit`)
-- Script: `scripts/build-and-deliver.sh`
-- VM-gated: on machines without `/mnt/shared/debian` or `gh` it skips cleanly.
+- `speckit.apk-delivery.deliver` — builds a signed **test** APK for the current feature branch in
+  CI (`Test` workflow, artifact `wallhaven-client-test-<run_number>`, rolling pre-release
+  `test-latest`) and copies that exact run's APK into `/mnt/shared/debian/wallhaven-client`.
+- `speckit.apk-delivery.publish` — after tests and manual validation, merges the feature into
+  `main`, tags `vX.Y.Z`, waits for `android-release-build.yml`, and copies the official release APK
+  into `/mnt/shared/debian/wallhaven-client`.
+
+Hooks:
+
+- `after_implement` (optional, priority 20): runs `speckit.apk-delivery.deliver` for the test build.
+
+Scripts:
+
+- `scripts/build-and-deliver.sh` (test build → shared)
+- `scripts/publish-release.sh` (merge main → tag → official release → shared)
+
+Both are VM-gated: on machines without `/mnt/shared/debian` or `gh` they skip cleanly.
 
 Install (already registered in this repo):
 

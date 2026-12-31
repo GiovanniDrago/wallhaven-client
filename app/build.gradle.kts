@@ -24,6 +24,14 @@ val donationUrl: String = (project.findProperty("DONATION_URL") as String?)
 	?.trim()
 	?: "https://buymeacoffee.com/_takasu_"
 
+// CI overrides the displayed version for rolling test builds without editing this file.
+val versionNameOverride: String? = (project.findProperty("versionNameOverride") as String?)
+	?.trim()
+	?.takeIf { it.isNotEmpty() }
+val versionCodeOverride: Int? = (project.findProperty("versionCodeOverride") as String?)
+	?.trim()
+	?.toIntOrNull()
+
 android {
 	namespace = "com.takasu.wallhaven"
 	compileSdk = 37
@@ -32,8 +40,9 @@ android {
 		applicationId = "com.takasu.wallhaven"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 22
-		versionName = "0.6.0"
+		// Test builds use this versionCode (23); the official release bumps it to 24.
+		versionCode = versionCodeOverride ?: 23
+		versionName = versionNameOverride ?: "0.7.0"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 		buildConfigField("String", "DONATION_URL", "\"$donationUrl\"")
 	}

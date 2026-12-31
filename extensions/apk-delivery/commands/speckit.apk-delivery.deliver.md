@@ -1,12 +1,12 @@
 ---
-description: "Build the personal release APK in CI and deliver it to the shared folder"
+description: "Build a test APK on the current branch and deliver it to the shared folder"
 ---
 
-# Deliver APK to the shared folder
+# Deliver test APK to the shared folder
 
-Build the personal release APK in CI and copy it into the Debian shared folder so it can be
-installed from the phone. This only runs on the development VM; on any other machine it prints a
-skip notice and exits successfully.
+Build a signed **test** APK for the current feature branch in CI and copy that exact run's artifact
+into the Debian shared folder so it can be installed from the phone. This never merges `main` and
+never creates or modifies an official release.
 
 ## User Input
 
@@ -25,12 +25,19 @@ $ARGUMENTS
 2. Run the delivery script from the repository root:
 
    ```bash
-   ./scripts/build-and-deliver.sh
+   .specify/extensions/apk-delivery/scripts/build-and-deliver.sh
    ```
 
-   - On the development VM it pushes the branch, dispatches the `Personal Release` workflow on that
-     branch, waits for it to finish, and then delivers the newest release APK to the shared folder.
+   - On the development VM it pushes the branch, waits for the `Test` workflow of the current
+     commit (dispatching it if needed), downloads artifact `wallhaven-client-test-<run_number>`, and
+     copies the APK to `/mnt/shared/debian/wallhaven-client` as a test build.
+   - It also publishes the rolling pre-release `test-latest` from the workflow (never marked
+     Latest, never touching official `v*` releases).
    - Off the VM (no `/mnt/shared/debian` or no `gh`) it prints a skip notice and exits 0.
    - If the working tree is dirty it stops: commit first.
+   - Requires explicit user approval for push/CI in this repository (AGENTS.md).
 
-3. Report the delivered APK name and its SHA-256 to the user.
+3. Report the delivered test APK name, version, versionCode and SHA-256.
+
+Official publication after tests and manual validation is a separate command:
+`/speckit.apk-delivery.publish`.
