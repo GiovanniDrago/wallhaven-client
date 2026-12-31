@@ -53,15 +53,15 @@ if [[ -n "$latest_version" ]]; then
 	fi
 fi
 
-current_code="$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts | head -n1)"
+current_code="$(grep -oP 'versionCode = versionCodeOverride \?: \K[0-9]+' app/build.gradle.kts | head -n1)"
 if [[ -z "$current_code" ]]; then
 	echo "versionCode not found in app/build.gradle.kts" >&2
 	exit 1
 fi
 new_code=$((current_code + 1))
 
-sed -i -E "s/versionCode = [0-9]+/versionCode = ${new_code}/" app/build.gradle.kts
-sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"${version}\"/" app/build.gradle.kts
+sed -i -E "s/versionCode = versionCodeOverride \?: [0-9]+/versionCode = versionCodeOverride ?: ${new_code}/" app/build.gradle.kts
+sed -i -E "s/versionName = versionNameOverride \?: \"[^\"]+\"/versionName = versionNameOverride ?: \"${version}\"/" app/build.gradle.kts
 
 git add app/build.gradle.kts
 git commit -m "release: ${tag} (versionCode ${new_code})"

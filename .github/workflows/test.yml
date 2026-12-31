@@ -31,8 +31,8 @@ jobs:
       - name: 'Compute test version'
         id: 'version'
         run: |
-          BASE_VERSION="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"
-          BASE_CODE="$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)"
+          BASE_VERSION="$(grep -oP 'versionName = versionNameOverride \?: "\K[^"]+' app/build.gradle.kts)"
+          BASE_CODE="$(grep -oP 'versionCode = versionCodeOverride \?: \K\d+' app/build.gradle.kts)"
           TEST_VERSION="${BASE_VERSION}-test.${GITHUB_RUN_NUMBER}"
           echo "test_version=${TEST_VERSION}" >> "$GITHUB_OUTPUT"
           echo "test_version_code=${BASE_CODE}" >> "$GITHUB_OUTPUT"

@@ -29,8 +29,8 @@ jobs:
         id: 'meta'
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          VERSION_NAME="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"
-          VERSION_CODE="$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)"
+          VERSION_NAME="$(grep -oP 'versionName = versionNameOverride \?: "\K[^"]+' app/build.gradle.kts)"
+          VERSION_CODE="$(grep -oP 'versionCode = versionCodeOverride \?: \K\d+' app/build.gradle.kts)"
           if [[ "${VERSION_NAME}" != "${VERSION}" ]]; then
             echo "Tag ${GITHUB_REF_NAME} does not match app versionName ${VERSION_NAME}" >&2
             exit 1
